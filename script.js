@@ -13,6 +13,9 @@
   const resetButton = document.getElementById("reset-button");
   const messageTitle = document.getElementById("message-title");
   const gameMessage = document.getElementById("game-message");
+  const orientationTip = document.getElementById("orientation-tip");
+  const completionOverlay = document.getElementById("completion-overlay");
+  const completionReplayButton = document.getElementById("completion-replay");
 
   const WORLD_WIDTH = 960;
   const WORLD_HEIGHT = 500;
@@ -41,6 +44,12 @@
     [1, 3, 1, 3],
     [3, 1, 3, 1]
   ];
+  const phaseThreeLayout = [
+    [["E", "W"], ["S", "E"], ["S", "E"], ["E", "W"]],
+    [["S", "E"], ["E", "W"], ["W", "N"], ["N", "W"]],
+    [["N", "S"], ["W", "S"], ["E", "W"], ["S", "W"]],
+    [["W", "N"], ["N", "E"], ["E", "W"], ["N", "W"]]
+  ];
 
   let tiles = [];
   let boardSize = 3;
@@ -53,7 +62,7 @@
   let connectedSet = new Set();
   let selectedTile = null;
   let isSolved = false;
-  let phaseThreeUnlocked = false;
+  let phaseThreeRotations = null;
   let victoryStartedAt = 0;
   let phase = 1;
   let canvasWidth = 0;
@@ -65,9 +74,21 @@
 
   const directionNames = { N: 0, E: 1, S: 2, W: 3 };
 
+  function createPhaseThreeRotations() {
+    return phaseThreeLayout.map((row, rowIndex) => row.map((piece, colIndex) => {
+      const basePorts = piece.map((name) => directionNames[name]);
+      const isStraight = (basePorts[0] - basePorts[1] + 4) % 2 === 0;
+      if (rowIndex === 3 && colIndex === 0) return 1 + Math.floor(Math.random() * 2);
+      return isStraight
+        ? (Math.random() < .5 ? 1 : 3)
+        : 1 + Math.floor(Math.random() * 3);
+    }));
+  }
+
   function makeTiles() {
     tiles = [];
-    const layout = phase === 1 ? phaseOneLayout : phaseTwoLayout;
+    const layout = phase === 1 ? phaseOneLayout : phase === 2 ? phaseTwoLayout : phaseThreeLayout;
+    if (phase === 3 && !phaseThreeRotations) phaseThreeRotations = createPhaseThreeRotations();
     boardSize = layout.length;
     cellSize = phase === 1 ? 82 : 68;
     cellGap = phase === 1 ? 12 : 10;
@@ -76,13 +97,19 @@
     gridY = (WORLD_HEIGHT - gridSize) / 2;
     selectedTile = null;
     gridDimensionsElement.textContent = `${boardSize} × ${boardSize} GRID`;
+    completionOverlay.hidden = true;
+    orientationTip.textContent = phase === 3
+      ? "Corners turn the path; align both ends."
+      : "Straight tiles: ↔ horizontal · ↕ vertical";
 
     for (let row = 0; row < boardSize; row += 1) {
       for (let col = 0; col < boardSize; col += 1) {
         const basePorts = layout[row][col].map((name) => directionNames[name]);
         const rotation = phase === 1
           ? (row === 1 ? 1 : (row + col + phase) % 4)
-          : phaseTwoRotations[row][col];
+          : phase === 2
+            ? phaseTwoRotations[row][col]
+            : phaseThreeRotations[row][col];
         tiles.push({
           row,
           col,
@@ -114,8 +141,9 @@
   function evaluateCircuit() {
     connectedOrder = [];
     connectedSet = new Set();
-    const terminalRow = Math.min(1, boardSize - 1);
-    const first = tileAt(terminalRow, 0);
+    const sourceRow = phase === 3 ? boardSize - 1 : Math.min(1, boardSize - 1);
+    const exitRow = phase === 3 ? 0 : sourceRow;
+    const first = tileAt(sourceRow, 0);
 
     if (first && portsFor(first).includes(3)) {
       const queue = [first];
@@ -135,7 +163,7 @@
       }
     }
 
-    const rightTile = tileAt(terminalRow, boardSize - 1);
+    const rightTile = tileAt(exitRow, boardSize - 1);
     const solvedNow = connectedSet.has(rightTile) && portsFor(rightTile).includes(1);
     if (solvedNow && !isSolved) victoryStartedAt = performance.now();
     if (!solvedNow) victoryStartedAt = 0;
@@ -152,29 +180,30 @@
     completionElement.textContent = `${isSolved ? 100 : Math.round(connectedSet.size / tiles.length * 100)}% complete`;
     completionElement.classList.toggle("is-complete", isSolved);
 
-    const atPhaseTwo = phase >= 2;
-    if (phaseThreeUnlocked) {
-      messageTitle.textContent = "Phase 3 unlocked!";
-      gameMessage.textContent = "Phase 2 complete. Phase 3 is ready when you are.";
-      continueButton.querySelector("span").textContent = "Phase 3 unlocked";
+    if (phase === 3) {
+      messageTitle.textContent = isSolved ? "Phase 3 complete!" : "Phase 3 · Corner route";
+      gameMessage.textContent = isSolved
+        ? "The bottom-left source now reaches the top-right exit."
+        : "From bottom-left, use corners to turn the signal into the top-right exit.";
+      continueButton.querySelector("span").textContent = isSolved ? "Phase 3 complete" : "Connect the path";
       continueButton.disabled = true;
-      continueButton.classList.add("unlocked");
-      resetButton.disabled = true;
-    } else if (isSolved && atPhaseTwo) {
+      continueButton.classList.toggle("unlocked", isSolved);
+      resetButton.disabled = false;
+    } else if (isSolved && phase === 2) {
       messageTitle.textContent = "Circuit complete!";
       gameMessage.textContent = "Electricity reached the exit. Unlock Phase 3 to continue.";
-      continueButton.querySelector("span").textContent = "Unlock Phase 3";
+      continueButton.querySelector("span").textContent = "Start Phase 3";
       continueButton.disabled = false;
       continueButton.classList.remove("unlocked");
       resetButton.disabled = false;
     } else {
-      messageTitle.textContent = isSolved ? "Phase complete!" : atPhaseTwo ? "Phase 2 · Route the grid" : "How to play";
+      messageTitle.textContent = isSolved ? "Phase complete!" : phase === 2 ? "Phase 2 · Route the grid" : "How to play";
       gameMessage.textContent = isSolved
         ? "Circuit connected! Continue to unlock Phase 2."
-        : atPhaseTwo
+        : phase === 2
           ? "Connect the power source to the exit through the 4 × 4 grid."
           : "Rotate the tiles until electricity travels from the power source to the exit.";
-      continueButton.querySelector("span").textContent = atPhaseTwo ? "Continue" : "Start Phase 2";
+      continueButton.querySelector("span").textContent = phase === 2 ? "Continue" : "Start Phase 2";
       continueButton.disabled = !isSolved;
       continueButton.classList.remove("unlocked");
       resetButton.disabled = false;
@@ -281,14 +310,16 @@
   }
 
   function drawPowerAndExit(time) {
-    const terminalRow = Math.min(1, boardSize - 1);
-    const first = tileAt(terminalRow, 0);
-    const last = tileAt(terminalRow, boardSize - 1);
+    const sourceRow = phase === 3 ? boardSize - 1 : Math.min(1, boardSize - 1);
+    const exitRow = phase === 3 ? 0 : sourceRow;
+    const first = tileAt(sourceRow, 0);
+    const last = tileAt(exitRow, boardSize - 1);
     const firstPowered = connectedSet.has(first);
     const sourceConnected = portsWithRotation(first).includes(3);
     const exitConnected = portsWithRotation(last).includes(1);
     const exitPowered = isSolved;
-    const centerY = cellCenter(first).y;
+    const sourceY = cellCenter(first).y;
+    const exitY = cellCenter(last).y;
     const cellLeft = gridX;
     const cellRight = gridX + (boardSize - 1) * (cellSize + cellGap) + cellSize;
     const pulse = .65 + Math.sin(time / 170) * .2;
@@ -301,8 +332,8 @@
       firstPowered ? 12 : sourceConnected ? 4 : 5
     );
     ctx.beginPath();
-    ctx.moveTo(228, centerY);
-    ctx.lineTo(cellLeft - 7, centerY);
+    ctx.moveTo(228, sourceY);
+    ctx.lineTo(cellLeft - 7, sourceY);
     if (!sourceConnected) ctx.setLineDash([3, 5]);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -310,7 +341,7 @@
 
     ctx.save();
     ctx.beginPath();
-    ctx.arc(211, centerY, 18, 0, Math.PI * 2);
+    ctx.arc(211, sourceY, 18, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(10, 30, 46, .96)";
     ctx.shadowColor = firstPowered ? "#4ddfff" : "#1f8cb0";
     ctx.shadowBlur = firstPowered ? 23 : 12;
@@ -320,15 +351,15 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(211, centerY, 11, 0, Math.PI * 2);
+    ctx.arc(211, sourceY, 11, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(93, 204, 233, .28)";
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(213, centerY - 7);
-    ctx.lineTo(208, centerY + 1);
-    ctx.lineTo(212, centerY + 1);
-    ctx.lineTo(209, centerY + 7);
+    ctx.moveTo(213, sourceY - 7);
+    ctx.lineTo(208, sourceY + 1);
+    ctx.lineTo(212, sourceY + 1);
+    ctx.lineTo(209, sourceY + 7);
     ctx.strokeStyle = firstPowered ? "#a4f5ff" : "#5fbbd6";
     ctx.lineWidth = 1.8;
     ctx.lineJoin = "round";
@@ -344,15 +375,15 @@
       exitPowered ? 14 : exitConnected ? 4 : 5
     );
     ctx.beginPath();
-    ctx.moveTo(exitStart, centerY);
-    ctx.lineTo(749, centerY);
+    ctx.moveTo(exitStart, exitY);
+    ctx.lineTo(749, exitY);
     if (!exitConnected) ctx.setLineDash([3, 5]);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
 
     ctx.save();
-    roundedRect(ctx, 749, centerY - 19, 38, 38, 10);
+    roundedRect(ctx, 749, exitY - 19, 38, 38, 10);
     ctx.fillStyle = exitPowered ? "rgba(50, 207, 135, .2)" : "rgba(16, 33, 49, .96)";
     ctx.shadowColor = exitPowered ? "#65ffb3" : "#1e6177";
     ctx.shadowBlur = exitPowered ? 31 : 9;
@@ -361,12 +392,12 @@
     ctx.strokeStyle = exitPowered ? "rgba(105, 255, 184, .9)" : "rgba(75, 145, 169, .4)";
     ctx.lineWidth = 1.4;
     ctx.stroke();
-    roundedRect(ctx, 758, centerY - 11, 20, 22, 6);
+    roundedRect(ctx, 758, exitY - 11, 20, 22, 6);
     ctx.strokeStyle = exitPowered ? `rgba(144, 255, 204, ${pulse})` : "rgba(103, 158, 177, .62)";
     ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(774, centerY, 1.8, 0, Math.PI * 2);
+    ctx.arc(774, exitY, 1.8, 0, Math.PI * 2);
     ctx.fillStyle = exitPowered ? "#b5ffd8" : "#85a4b2";
     ctx.fill();
     ctx.restore();
@@ -375,7 +406,7 @@
       const ring = 24 + Math.sin(time / 180) * 2;
       ctx.save();
       ctx.beginPath();
-      ctx.arc(768, centerY, ring, 0, Math.PI * 2);
+      ctx.arc(768, exitY, ring, 0, Math.PI * 2);
       ctx.strokeStyle = "rgba(92, 250, 171, .18)";
       ctx.lineWidth = 1;
       ctx.stroke();
@@ -497,17 +528,33 @@
     ctx.stroke();
     ctx.restore();
 
-    if (live || hasFlow) {
-      for (const direction of tile.basePorts) {
-        const radians = direction * Math.PI / 2;
-        ctx.beginPath();
-        ctx.arc(Math.sin(radians) * PORT_LENGTH, -Math.cos(radians) * PORT_LENGTH, 2.1, 0, Math.PI * 2);
-        ctx.fillStyle = hasFlow ? "#d1ffe5" : "#a8f3ff";
-        ctx.shadowColor = hasFlow ? "#63ffb4" : "#54dfff";
-        ctx.shadowBlur = 10;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      }
+    for (const direction of tile.basePorts) {
+      const radians = direction * Math.PI / 2;
+      const unitX = Math.sin(radians);
+      const unitY = -Math.cos(radians);
+      const indicatorColor = hasFlow ? "#d1ffe5" : live ? "#a8f3ff" : "rgba(102, 160, 181, .82)";
+      const tipX = unitX * (PORT_LENGTH - 2);
+      const tipY = unitY * (PORT_LENGTH - 2);
+      const baseX = unitX * (PORT_LENGTH - 8);
+      const baseY = unitY * (PORT_LENGTH - 8);
+      const perpendicularX = -unitY * 2.2;
+      const perpendicularY = unitX * 2.2;
+
+      ctx.beginPath();
+      ctx.arc(unitX * PORT_LENGTH, unitY * PORT_LENGTH, 2.1, 0, Math.PI * 2);
+      ctx.fillStyle = indicatorColor;
+      ctx.shadowColor = hasFlow ? "#63ffb4" : live ? "#54dfff" : "#416879";
+      ctx.shadowBlur = hasFlow ? 10 : live ? 8 : 3;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.beginPath();
+      ctx.moveTo(baseX + perpendicularX, baseY + perpendicularY);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(baseX - perpendicularX, baseY - perpendicularY);
+      ctx.strokeStyle = indicatorColor;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
     }
 
     ctx.beginPath();
@@ -598,6 +645,7 @@
   function frame(time) {
     updateAnimations(time);
     draw(time);
+    completionOverlay.hidden = phase !== 3 || !isSolved || time - victoryStartedAt < 2300;
     window.requestAnimationFrame(frame);
   }
 
@@ -612,7 +660,7 @@
   }
 
   function rotateTileAt(event) {
-    if (phaseThreeUnlocked) return;
+    if (isSolved) return;
     const point = canvasPoint(event);
     for (const tile of tiles) {
       const x = gridX + tile.col * (cellSize + cellGap);
@@ -646,12 +694,16 @@
     if (!isSolved) return;
     if (phase === 1) {
       phase = 2;
-      phaseElement.textContent = String(phase).padStart(2, "0");
       makeTiles();
     } else if (phase === 2) {
-      phaseThreeUnlocked = true;
-      evaluateCircuit();
+      phase = 3;
+      phaseThreeRotations = createPhaseThreeRotations();
+      makeTiles();
     }
+  });
+  completionReplayButton.addEventListener("click", () => {
+    phaseThreeRotations = createPhaseThreeRotations();
+    makeTiles();
   });
 
   const resizeObserver = new ResizeObserver(resizeCanvas);

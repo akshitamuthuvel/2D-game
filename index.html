@@ -72,6 +72,14 @@
       </div>
       <div class="canvas-wrap">
         <canvas id="game-canvas" aria-label="Circuit grid puzzle. Click a tile to rotate it clockwise." role="img"></canvas>
+        <div id="completion-overlay" class="completion-overlay" hidden role="status" aria-live="polite">
+          <div class="completion-card">
+            <span class="completion-kicker"><i></i> SIGNAL RESTORED</span>
+            <h2>Phase 3 complete</h2>
+            <p>Your corner route carries power from source to exit.</p>
+            <button id="completion-replay" class="replay-button" type="button">Play Phase 3 again</button>
+          </div>
+        </div>
       </div>
       <div class="stage-footer">
         <span class="terminal-label"><i class="terminal-dot source-dot"></i> POWER SOURCE</span>
@@ -85,7 +93,7 @@
         <span class="tutorial-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 3.5a7 7 0 0 0-4.3 12.5c.8.6 1.3 1.4 1.5 2.3h5.6c.2-.9.7-1.7 1.5-2.3A7 7 0 0 0 12 3.5Z"/><path d="M9.5 21h5M10 18.5h4M12 7v4m-2-2h4"/></svg>
         </span>
-        <p><strong id="message-title">How to play</strong><span id="game-message">Rotate the tiles until electricity travels from the power source to the exit.</span><span class="orientation-tip">Straight tiles: <b>↔</b> horizontal · <b>↕</b> vertical</span></p>
+        <p><strong id="message-title">How to play</strong><span id="game-message">Rotate the tiles until electricity travels from the power source to the exit.</span><span id="orientation-tip" class="orientation-tip">Straight tiles: <b>↔</b> horizontal · <b>↕</b> vertical</span></p>
       </div>
       <button id="continue-button" class="continue-button" type="button" disabled>
         <span>Continue</span>
