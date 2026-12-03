@@ -114,6 +114,7 @@ h1 span { color: #58c8ec; }
 
 .reset-button svg, .continue-button svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .reset-button:hover { color: #ecf8ff; border-color: rgba(75, 207, 244, .55); background: rgba(28, 62, 83, .55); }
+.reset-button:disabled { border-color: rgba(125, 150, 168, .17); color: #697d8f; background: #142334; cursor: not-allowed; }
 .reset-button:active, .continue-button:not(:disabled):active { transform: translateY(1px); }
 
 .dashboard { display: grid; grid-template-columns: 1.28fr 1fr 1fr; gap: 11px; margin-bottom: 13px; }
@@ -126,8 +127,11 @@ h1 span { color: #58c8ec; }
 .card-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .card-label { color: #8296a9; font: 8px "DM Mono", monospace; letter-spacing: .8px; white-space: nowrap; }
 .card-copy strong { overflow: hidden; color: #dceaf5; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.card-copy strong.is-solved { color: #7ef5b5; }
 .card-copy strong small { color: #7e94a9; font-size: 10px; font-weight: 500; }
 .card-detail { color: #75899c; font-size: 10px; white-space: nowrap; }
+.status-card .card-detail { font-size: 9px; }
+.status-card .card-detail.is-complete { color: #79edb1; }
 
 .play-area {
   overflow: hidden;
@@ -143,7 +147,7 @@ h1 span { color: #58c8ec; }
 .live-dot { width: 5px; height: 5px; }
 .rotate-hint { display: flex; align-items: center; gap: 7px; color: #71879a; font: 8px "DM Mono", monospace; letter-spacing: .8px; }
 .rotate-hint kbd { display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid rgba(102, 150, 185, .2); border-radius: 4px; color: #70cfea; font: 13px "DM Sans", sans-serif; }
-.canvas-wrap { position: relative; width: 100%; aspect-ratio: 960 / 500; min-height: 280px; max-height: 455px; }
+.canvas-wrap { position: relative; width: 100%; height: clamp(245px, 42vh, 455px); }
 #game-canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
 #game-canvas:focus-visible { outline: 2px solid rgba(76, 205, 239, .8); outline-offset: -4px; border-radius: 4px; }
 .stage-footer { height: 33px; justify-content: space-between; padding: 0 15px; border-top: 1px solid rgba(131, 171, 204, .09); background: rgba(8, 19, 32, .72); }
@@ -161,6 +165,8 @@ h1 span { color: #58c8ec; }
 .tutorial p { display: flex; flex-direction: column; gap: 3px; margin: 0; }
 .tutorial strong { color: #c5d5e3; font-size: 11px; font-weight: 600; }
 .tutorial p span { color: #8395a7; font-size: 10px; }
+.tutorial p .orientation-tip { color: #718ba0; font-size: 9px; }
+.orientation-tip b { color: #68cce9; font-weight: 600; }
 
 .continue-button {
   justify-content: center;
@@ -180,6 +186,7 @@ h1 span { color: #58c8ec; }
 }
 
 .continue-button:disabled { border-color: rgba(125, 150, 168, .17); color: #697d8f; background: #142334; box-shadow: none; cursor: not-allowed; }
+.continue-button.unlocked:disabled { border-color: rgba(92, 238, 177, .4); color: #83f3bc; background: rgba(33, 91, 67, .32); }
 .continue-button:not(:disabled):hover { filter: brightness(1.09); box-shadow: 0 5px 22px rgba(61, 211, 144, .28); }
 .continue-button svg { width: 14px; }
 .footer { justify-content: space-between; margin-top: auto; padding-top: 8px; color: #53687b; font: 8px "DM Mono", monospace; letter-spacing: .85px; }
@@ -197,7 +204,7 @@ h1 span { color: #58c8ec; }
   .dashboard { grid-template-columns: 1fr 1fr; }
   .objective-card { grid-column: span 2; }
   .info-card { height: 61px; }
-  .canvas-wrap { aspect-ratio: 1.43; min-height: 255px; }
+  .canvas-wrap { height: min(42vh, 360px); aspect-ratio: auto; min-height: 255px; }
   .stage-footer { height: 30px; }
   .footer { font-size: 7px; letter-spacing: .45px; }
 }
@@ -213,11 +220,11 @@ h1 span { color: #58c8ec; }
   .rotate-hint { font-size: 7px; letter-spacing: .4px; }
   .stage-footer { padding: 0 10px; }
   .terminal-label, .grid-note { font-size: 7px; letter-spacing: .35px; }
-  .canvas-wrap { aspect-ratio: 1.25; min-height: 245px; }
+  .canvas-wrap { height: min(39vh, 275px); min-height: 245px; }
   .bottom-row { align-items: flex-start; }
   .tutorial { align-items: flex-start; gap: 8px; }
   .tutorial-icon { width: 28px; height: 28px; flex-basis: 28px; }
-  .tutorial p span { max-width: 205px; line-height: 1.45; }
+  .tutorial p span { max-width: 205px; line-height: 1.45; white-space: normal; }
   .continue-button { min-width: 102px; height: 35px; gap: 7px; padding: 0 9px; font-size: 10px; }
   .footer { flex-wrap: wrap; row-gap: 5px; }
 }

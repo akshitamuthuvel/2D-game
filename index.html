@@ -52,7 +52,7 @@
         </span>
         <div class="card-copy">
           <span class="card-label">CONNECTED TILES</span>
-          <strong><span id="connected-count">0</span><small> / 9</small></strong>
+          <strong><span id="connected-count">0</span><small> / <span id="total-count">9</span></small></strong>
         </div>
       </article>
       <article class="info-card status-card">
@@ -60,6 +60,7 @@
         <div class="card-copy">
           <span class="card-label">CIRCUIT STATUS</span>
           <strong id="status-text">Not connected</strong>
+          <span id="completion-text" class="card-detail">0% complete</span>
         </div>
       </article>
     </section>
@@ -74,7 +75,7 @@
       </div>
       <div class="stage-footer">
         <span class="terminal-label"><i class="terminal-dot source-dot"></i> POWER SOURCE</span>
-        <span class="grid-note"><span class="grid-note-icon">✳</span> 3 × 3 GRID</span>
+        <span class="grid-note"><span class="grid-note-icon">✳</span> <span id="grid-dimensions">3 × 3 GRID</span></span>
         <span class="terminal-label terminal-right">EXIT <i class="terminal-dot exit-dot"></i></span>
       </div>
     </section>
@@ -84,7 +85,7 @@
         <span class="tutorial-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 3.5a7 7 0 0 0-4.3 12.5c.8.6 1.3 1.4 1.5 2.3h5.6c.2-.9.7-1.7 1.5-2.3A7 7 0 0 0 12 3.5Z"/><path d="M9.5 21h5M10 18.5h4M12 7v4m-2-2h4"/></svg>
         </span>
-        <p><strong>How to play</strong><span>Rotate the tiles until electricity travels from the power source to the exit.</span></p>
+        <p><strong id="message-title">How to play</strong><span id="game-message">Rotate the tiles until electricity travels from the power source to the exit.</span><span class="orientation-tip">Straight tiles: <b>↔</b> horizontal · <b>↕</b> vertical</span></p>
       </div>
       <button id="continue-button" class="continue-button" type="button" disabled>
         <span>Continue</span>
